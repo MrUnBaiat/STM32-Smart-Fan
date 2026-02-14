@@ -15,7 +15,6 @@ bin/
 # object files and dependencies
 *.o
 *.d
-*.ld
 
 # IDE Settings (User-specific)
 .settings/
