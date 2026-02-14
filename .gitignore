@@ -1,0 +1,26 @@
+# STM32CubeIDE Build Directories
+Debug/
+Release/
+build/
+bin/
+
+# binary files
+*.elf
+*.bin
+*.hex
+*.list
+*.map
+*.su
+
+# object files and dependencies
+*.o
+*.d
+*.ld
+
+# IDE Settings (User-specific)
+.settings/
+.metadata/
+
+# Temporary files
+*.tmp
+*.bak
