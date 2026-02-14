@@ -64,11 +64,8 @@ SPI_HandleTypeDef hspi1;
 TIM_HandleTypeDef htim1;
 
 /* USER CODE BEGIN PV */
-//uint16_t test = 0;
 
 uint8_t eState = 0;
-
-//uint8_t convCompl;
 
 volatile uint16_t analogaData;
 volatile uint16_t ADC_dummy_read;
@@ -106,146 +103,6 @@ void makeDecision();
 void displayUpdate();
 void setExitedDisplay();
 void setExitedDisplay();
-
-/*
-void setMotor(uint16_t sp){
-	//__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 20000);
-
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, sp);
-
-	if(sp > 0){
-		motorStatus = sp / 5000 - 1;
-	}
-	else{
-		motorStatus = 0;
-	}
-
-}
-
-int getTeperature(uint16_t ADC_value){
-	return (int)(-0.000000042*pow(ADC_value,3) + 0.000312*pow(ADC_value,2) - 0.97977*ADC_value + 1303.87);//return temp in hundreds 24.1C = 241
-}
-
-void makeDecision(){
-	if(eState){
-	uint16_t speed;
-		if(temp>=goal){
-			uint16_t difference;
-			difference = temp - goal;
-			if(difference<5){
-				speed = 10000;
-			}
-			else if(difference<15){
-				speed = 15000;
-			}
-			else{
-				speed = 20000;
-			}
-
-		}
-		else{
-			speed = 0;
-		}
-		setMotor(speed);
-	}
-}
-
-void displayUpdate(){
-	//test += 1000;
-	char data;
-	if(eState){//idle
-		if(temp%10!=prevTemp%10){
-			data = (temp%10)+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_4_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-				//a 3
-			//write string la x:POS_3_X si y:POS_Y str(goal%10);
-		}
-		if((temp%100)/10!=(prevTemp%100)%10){
-			data = (temp%100)/10+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_2_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-				//a 2
-		}
-		if((temp/100)!=(prevTemp/100)){
-			data = temp/100+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_1_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-				//prima
-
-		}
-	}
-	else{//exited
-		//test += 1000;
-		if(goal%10!=prevGoal%10){
-			data = (goal%10)+'0';
-			//data = '9';
-			//test = 999;
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_4_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-			//test = 9999;
-				//a 3
-				//write string la x:POS_3_X si y:POS_Y str(goal%10);
-		}
-		if((goal%100)/10!=(prevGoal%100)%10){
-			data = (goal%100)/10+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_2_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-				//a 2
-		}
-		if((goal%100)/10!=(prevGoal%100)%10){
-			data = goal/100+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_1_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-				//prima
-		}
-		//test += 1000;
-	}
-}
-
-void setExitedDisplay(){
-	ILI9341_FillScreen(ILI9341_BLACK);
-
-
-
-	uint16_t temporary = temp;
-	char str[5]="XX.XC";
-	str[3] = temporary % 10 +'0';
-	temporary /=10;
-	str[1] = temporary % 10 + '0';
-	temporary /=10;
-	str[0] = temporary + '0';
-
-	ILI9341_WriteString(POS_1_X, POS_EXCITED_Y1, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-
-	temporary = goal;
-	str[4] = 'C';
-	str[3] = temporary % 10 +'0';
-	temporary /=10;
-	str[2] = '.';
-	str[1] = temporary % 10 +'0';
-	temporary /=10;
-	str[0] = temporary+ '0';
-	ILI9341_WriteString(POS_1_X, POS_EXCITED_Y2, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-}
-
-void setIdleDisplay(){
-	ILI9341_FillScreen(ILI9341_BLACK);
-	uint16_t temporary = temp;
-	char str[5]="XX.XC";
-	str[3] = temporary % 10 + '0';
-	temporary /=10;
-	str[1] = temporary % 10 + '0';
-	temporary /=10;
-	str[0] = temporary + '0';
-	ILI9341_WriteString(POS_1_X, POS_IDLE_Y, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-}*/
 
 /* USER CODE END PFP */
 
@@ -292,7 +149,6 @@ int main(void)
   }
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
   __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-  //HAL_Delay(100);
   ILI9341_Unselect();
   ILI9341_Init();
   setExitedDisplay();
@@ -834,7 +690,6 @@ void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin)
   if(flag){
 	  if(GPIO_Pin == JoyStickButton_Pin){
 	  		flag++;
-	  		//ILI9341_Unselect();
 	  		if(eState){
 	  			eState = 0;
 	  			setExitedDisplay();;
