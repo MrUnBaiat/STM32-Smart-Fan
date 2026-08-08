@@ -1,0 +1,13 @@
+# The CubeMX-generated sources use CRLF. Preserving them verbatim keeps
+# regenerated files from appearing wholly rewritten in diffs.
+*.c  text eol=crlf
+*.h  text eol=crlf
+*.s  text eol=crlf
+*.ld text eol=crlf
+*.ioc text eol=crlf
+
+# Everything else follows platform convention.
+*.md   text
+*.yml  text
+*.json text
+Makefile text eol=lf

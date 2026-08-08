@@ -19,6 +19,7 @@ bin/
 # IDE Settings (User-specific)
 .settings/
 .metadata/
+.vscode/
 
 # Temporary files
 *.tmp
