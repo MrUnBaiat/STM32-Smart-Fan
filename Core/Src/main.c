@@ -21,11 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ili9341.h"
-#include "fonts.h"
-#include <math.h>
-
-#include "INA219.h"
+#include "app_main.h"
 
 /* USER CODE END Includes */
 
@@ -36,17 +32,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define POS_EXCITED_Y1 11
-#define POS_EXCITED_Y2 115
 
-#define POS_IDLE_Y 68
-
-#define POS_1_X 16
-#define POS_2_X 80
-#define POS_3_X 144
-#define POS_4_X 176
-#define POS_5_X 240
-#define Neutral 2200
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -65,27 +51,6 @@ TIM_HandleTypeDef htim1;
 
 /* USER CODE BEGIN PV */
 
-uint8_t eState = 0;
-
-volatile uint16_t analogaData;
-volatile uint16_t ADC_dummy_read;
-
-uint16_t temp=200;
-uint16_t prevTemp=200;
-uint16_t analogTemp=2200;
-
-uint8_t flag = 0;
-uint8_t motorStatus = 0;//0 not working, 1 speed = 10000, 2 speed = 15000, 3 speed = 20000
-uint16_t normValue[3] = {65410, 65444, 65460};
-
-
-
-uint16_t goal = 200;
-uint16_t prevGoal=200;
-
-INA219_t ina219;
-uint32_t current = 0;
-
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -96,13 +61,6 @@ static void MX_ADC1_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
-
-void setMotor(uint16_t sp);
-int getTeperature(uint16_t ADC_value);
-void makeDecision();
-void displayUpdate();
-void setExitedDisplay();
-void setExitedDisplay();
 
 /* USER CODE END PFP */
 
@@ -144,14 +102,7 @@ int main(void)
   MX_TIM1_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-  while(!INA219_Init(&ina219, &hi2c1, INA219_ADDRESS)){
-
-  }
-  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-  ILI9341_Unselect();
-  ILI9341_Init();
-  setExitedDisplay();
+  App_Init(&hadc1, &hi2c1, &htim1);
 
   /* USER CODE END 2 */
 
@@ -159,79 +110,10 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  current = 0;
-	  if(motorStatus){
-		  for(uint8_t i = 0; i < 5; i++){
-			  uint16_t temporary = 0;
-			  do{
-				  temporary= INA219_ReadCurrent(&ina219);
-			  }while(!temporary);
-			  current += temporary;
-		  }
-		  current /= 5;
-		  if(current > normValue[motorStatus-1]+25 || current < normValue[motorStatus-1]-25){
-			  setMotor(0);
-			  HAL_Delay(1000);
-		  }
-	  }
-
-	  if(!eState){//exited
-		  HAL_ADC_Start(&hadc1);
-		  HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
-		  ADC_dummy_read = HAL_ADC_GetValue(&hadc1);
-
-		  HAL_ADC_Start(&hadc1);
-		  HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
-		  analogaData = HAL_ADC_GetValue(&hadc1);
-		  HAL_ADC_Stop(&hadc1);
-
-		  if(analogaData > 4000){
-			  prevGoal = goal;
-			  goal +=10;
-			  displayUpdate();
-	  		  }
-		  else if(analogaData > Neutral + 600){
-			  prevGoal = goal;
-			  goal++;
-			  displayUpdate();
-	  		  }
-		  else if(analogaData < 300){
-			  prevGoal = goal;
-			  goal -= 10;
-			  displayUpdate();
-		  }
-		  else if(analogaData < Neutral - 600){
-			  prevGoal = goal;
-			  goal--;
-			  displayUpdate();
-		  }
-
-	  }
-	  else{
-		  analogaData = 0;
-		  for(uint8_t i = 0;i < 5; i++){
-			  HAL_ADC_Start(&hadc1);
-			  HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
-			  analogaData += HAL_ADC_GetValue(&hadc1);
-			  HAL_ADC_Start(&hadc1);
-			  HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
-			  ADC_dummy_read = HAL_ADC_GetValue(&hadc1);
-			  HAL_ADC_Stop(&hadc1);
-		  }
-		  analogaData /= 5;
-		  if(analogaData - analogTemp > 500 || analogaData - analogTemp < 500){
-			  analogTemp = analogaData;
-			  prevTemp = temp;
-			  temp = getTeperature(analogTemp);
-			  makeDecision();
-			  displayUpdate();
-		  }
-	  	   HAL_Delay(2000);
-	  }
-
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    App_Task();
   }
   /* USER CODE END 3 */
 }
@@ -562,155 +444,22 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
-
-void setMotor(uint16_t sp){
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, sp);
-
-	if(sp > 0){
-		motorStatus = sp / 5000 - 1;
-	}
-	else{
-		motorStatus = 0;
-	}
-}
-
-int getTeperature(uint16_t ADC_value){
-	return (int)(-0.000000042*pow(ADC_value,3) + 0.000312*pow(ADC_value,2) - 0.97977*ADC_value + 1303.87);//return temp in hundreds 24.1C = 241
-}
-
-void makeDecision(){
-	if(eState){
-		uint16_t speed;
-		if(temp>=goal){
-			uint16_t difference;
-			difference = temp - goal;
-			if(difference<5){
-				speed = 10000;
-			}
-			else if(difference<15){
-				speed = 15000;
-			}
-			else{
-				speed = 20000;
-			}
-
-		}
-		else{
-			speed = 0;
-		}
-		setMotor(speed);
-	}
-}
-
-void displayUpdate(){
-	char data;
-	if(eState){//idle
-		if(temp%10!=prevTemp%10){
-			data = (temp%10)+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_4_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-		if((temp%100)/10!=(prevTemp%100)%10){
-			data = (temp%100)/10+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_2_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-		if((temp/100)!=(prevTemp/100)){
-			data = temp/100+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_1_X, POS_IDLE_Y, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-	}
-	else{//exited
-		if(goal%10!=prevGoal%10){
-			data = (goal%10)+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_4_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-		if((goal%100)/10!=(prevGoal%100)%10){
-			data = (goal%100)/10+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_2_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-		if((goal%100)/10!=(prevGoal%100)%10){
-			data = goal/100+'0';
-			ILI9341_Select();
-			ILI9341_WriteChar(POS_1_X, POS_EXCITED_Y2, data, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-			ILI9341_Unselect();
-		}
-	}
-}
-
-void setExitedDisplay(){
-	ILI9341_FillScreen(ILI9341_BLACK);
-
-	uint16_t temporary = temp;
-	char str[5]="XX.XC";
-	str[3] = temporary % 10 +'0';
-	temporary /=10;
-	str[1] = temporary % 10 + '0';
-	temporary /=10;
-	str[0] = temporary + '0';
-	ILI9341_WriteString(POS_1_X, POS_EXCITED_Y1, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-
-	temporary = goal;
-	str[4] = 'C';
-	str[3] = temporary % 10 +'0';
-	temporary /=10;
-	str[2] = '.';
-	str[1] = temporary % 10 +'0';
-	temporary /=10;
-	str[0] = temporary+ '0';
-	ILI9341_WriteString(POS_1_X, POS_EXCITED_Y2, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-}
-
-void setIdleDisplay(){
-	ILI9341_FillScreen(ILI9341_BLACK);
-
-	uint16_t temporary = temp;
-	char str[5]="XX.XC";
-	str[3] = temporary % 10 + '0';
-	temporary /=10;
-	str[1] = temporary % 10 + '0';
-	temporary /=10;
-	str[0] = temporary + '0';
-	ILI9341_WriteString(POS_1_X, POS_IDLE_Y, str, Font_64x104, ILI9341_WHITE, ILI9341_BLACK);
-}
-
+/**
+  * @brief  Joystick push-button interrupt.
+  * @param  GPIO_Pin: pin that triggered the EXTI line.
+  *
+  * Sets a flag and returns. The previous implementation called
+  * ILI9341_FillScreen() from here: roughly 150 ms of synchronous SPI at
+  * interrupt priority 0, during which SysTick could not run, and which could
+  * preempt a transfer already in progress in the main loop.
+  */
 void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin)
 {
-  /* Prevent unused argument(s) compilation warning */
-  UNUSED(GPIO_Pin);
-  ILI9341_Unselect();
-  if(flag){
-	  if(GPIO_Pin == JoyStickButton_Pin){
-	  		flag++;
-	  		if(eState){
-	  			eState = 0;
-	  			setExitedDisplay();;
-	  		}
-	  		else{
-	  			eState = 1;
-	  			setIdleDisplay();
-	  		}
-	  }
+  if (GPIO_Pin == JoyStickButton_Pin)
+  {
+    App_ButtonIsr();
   }
-  else{
-	  flag--;
-  }
-  /* NOTE: This function should not be modified, when the callback is needed,
-           the HAL_GPIO_EXTI_Falling_Callback could be implemented in the user file
-   */
 }
-
-
-
-
 
 /* USER CODE END 4 */
 
